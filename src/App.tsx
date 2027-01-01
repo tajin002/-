@@ -4,7 +4,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import type { Timestamp } from 'firebase/firestore';
 import { AccountModal } from './components/AccountModal';
 import { BackupModal } from './components/BackupModal';
@@ -33,6 +40,7 @@ import {
   hasEntryContent,
   parseDateKey,
 } from './utils/calendar';
+import { isRunningInIframe, mapFirebaseAuthError } from './utils/authErrors';
 import {
   deleteEntryFromCloud,
   fetchUserCloudData,
@@ -70,6 +78,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
 
   const createdAtMapRef = useRef<Record<string, Timestamp>>({});
   const prefCreatedAtRef = useRef<Timestamp | null>(null);
@@ -159,12 +168,24 @@ export default function App() {
     []
   );
 
+  // Complete mobile redirect sign-in if returning from Google
+  useEffect(() => {
+    void getRedirectResult(auth).catch((err) => {
+      const details = mapFirebaseAuthError(err);
+      setAuthErrorCode(details.code);
+      setSyncError(details.message);
+      setIsAccountOpen(true);
+    });
+  }, []);
+
   // Listen to Firebase Auth state
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
       if (nextUser) {
+        setAuthErrorCode(null);
+        setSyncError(null);
         void syncWithCloud(nextUser);
       } else {
         createdAtMapRef.current = {};
@@ -242,16 +263,48 @@ export default function App() {
 
   const handleSignIn = async () => {
     setSyncError(null);
+    setAuthErrorCode(null);
     try {
       await signInWithPopup(auth, googleProvider);
+      setIsAccountOpen(false);
     } catch (err) {
-      console.error('Sign in failed:', err);
-      setSyncError('লগইন সম্পন্ন হয়নি। পপআপ ব্লক থাকলে অনুমতি দিয়ে আবার চেষ্টা করুন।');
+      const details = mapFirebaseAuthError(err);
+      console.error('Sign in failed:', details.code, err);
+
+      // On standalone mobile/desktop browsers, auto-fallback to redirect when popups are blocked
+      if (details.shouldTryRedirect && !isRunningInIframe()) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          const redirectDetails = mapFirebaseAuthError(redirectErr);
+          setAuthErrorCode(redirectDetails.code);
+          setSyncError(redirectDetails.message);
+          return;
+        }
+      }
+
+      setAuthErrorCode(details.code);
+      setSyncError(details.message);
+    }
+  };
+
+  const handleSignInRedirect = async () => {
+    setSyncError(null);
+    setAuthErrorCode(null);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      const details = mapFirebaseAuthError(err);
+      console.error('Redirect sign in failed:', details.code, err);
+      setAuthErrorCode(details.code);
+      setSyncError(details.message);
     }
   };
 
   const handleSignOut = async () => {
     setSyncError(null);
+    setAuthErrorCode(null);
     try {
       await signOut(auth);
       setIsAccountOpen(false);
@@ -611,7 +664,9 @@ export default function App() {
           syncing={syncing}
           lastSyncedAt={lastSyncedAt}
           syncError={syncError}
+          authErrorCode={authErrorCode}
           onSignIn={handleSignIn}
+          onSignInRedirect={handleSignInRedirect}
           onSignOut={handleSignOut}
           onManualSync={handleManualSync}
           onClose={() => setIsAccountOpen(false)}
