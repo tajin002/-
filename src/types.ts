@@ -19,6 +19,36 @@ export interface PrayerTimeWindow {
 
 export type PrayerSchedule = Record<PrayerKey, PrayerTimeWindow>;
 
+export type PrayerMethodId = 'karachi' | 'mwl' | 'umm_al_qura' | 'egyptian' | 'isna';
+
+export type PrayerMadhabId = 'hanafi' | 'shafi';
+
+export type PrayerScheduleMode = 'auto' | 'manual';
+
+export interface PrayerLocation {
+  id: string;
+  nameBn: string;
+  nameEn: string;
+  regionBn: string;
+  latitude: number;
+  longitude: number;
+  timeZone: string;
+}
+
+export interface PrayerSettings {
+  mode: PrayerScheduleMode;
+  location: PrayerLocation;
+  method: PrayerMethodId;
+  madhab: PrayerMadhabId;
+}
+
+export interface DayPrayerInfo {
+  schedule: PrayerSchedule;
+  sunrise: string; // HH:MM 24h
+  locationLabel: string;
+  isAuto: boolean;
+}
+
 export interface TaskItem {
   id: string;
   text: string;

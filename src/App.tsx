@@ -30,6 +30,7 @@ import type {
   EntriesMap,
   PrayerKey,
   PrayerSchedule,
+  PrayerSettings,
   TourStatus,
   ViewTab,
 } from './types';
@@ -49,8 +50,10 @@ import {
 } from './utils/cloudSync';
 import {
   loadPrayerSchedule,
+  loadPrayerSettings,
   loadTrackingStartDate,
   savePrayerSchedule,
+  savePrayerSettings,
 } from './utils/prayerTimes';
 import { buildSampleEntries, loadEntries, saveEntries } from './utils/storage';
 
@@ -67,6 +70,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<CalendarViewMode>('grid');
   const [entries, setEntries] = useState<EntriesMap>(() => loadEntries());
   const [prayerSchedule, setPrayerSchedule] = useState<PrayerSchedule>(() => loadPrayerSchedule());
+  const [prayerSettings, setPrayerSettings] = useState<PrayerSettings>(() => loadPrayerSettings());
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [isBackupOpen, setIsBackupOpen] = useState(false);
@@ -106,6 +110,10 @@ export default function App() {
   useEffect(() => {
     savePrayerSchedule(prayerSchedule);
   }, [prayerSchedule]);
+
+  useEffect(() => {
+    savePrayerSettings(prayerSettings);
+  }, [prayerSettings]);
 
   // Keep clock fresh every 30s so passed waqts flip to Qaza automatically
   useEffect(() => {
@@ -501,7 +509,7 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F6F8] bg-[radial-gradient(ellipse_at_top,_rgba(20,184,166,0.06),_transparent_55%)] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -510,13 +518,14 @@ export default function App() {
         onOpenAccount={() => setIsAccountOpen(true)}
       />
 
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-24 md:pb-12">
         {activeTab === 'calendar' && (
           <MonthlyCalendarView
             year={year}
             monthIndex={monthIndex}
             entries={entries}
             prayerSchedule={prayerSchedule}
+            prayerSettings={prayerSettings}
             trackingStartDate={trackingStartDate}
             now={nowTick}
             viewMode={viewMode}
@@ -535,9 +544,11 @@ export default function App() {
             monthIndex={monthIndex}
             entries={entries}
             prayerSchedule={prayerSchedule}
+            prayerSettings={prayerSettings}
             trackingStartDate={trackingStartDate}
             now={nowTick}
             onChangePrayerSchedule={setPrayerSchedule}
+            onChangePrayerSettings={setPrayerSettings}
             onChangeYear={setYear}
             onChangeMonth={setMonthIndex}
             onTogglePrayer={handleTogglePrayer}
@@ -570,16 +581,16 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white no-print">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <footer className="hidden md:block border-t border-slate-200/80 bg-white no-print">
+        <div className="max-w-[1160px] mx-auto px-6 lg:px-8 py-4 flex items-center justify-between gap-4 text-xs text-slate-500">
           <span>
             {user
               ? syncing
                 ? 'দিনলিপি — ক্লাউডে সিঙ্ক হচ্ছে...'
-                : `দিনলিপি — ${user.email} অ্যাকাউন্টে ক্লাউড সিঙ্ক চালু আছে।`
-              : 'দিনলিপি — অন্য ফোনে ডেটা নিতে উপরের লগইন বাটন থেকে Google অ্যাকাউন্ট যুক্ত করুন।'}
+                : `দিনলিপি · ${user.email}`
+              : 'দিনলিপি — সব ফোনে ডেটা রাখতে Google দিয়ে লগইন করুন।'}
           </span>
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex items-center gap-4">
             <PWAInstallButton />
             <button
               type="button"
@@ -593,7 +604,7 @@ export default function App() {
               onClick={() => setIsBackupOpen(true)}
               className="text-slate-600 hover:text-teal-700 font-medium transition-colors whitespace-nowrap"
             >
-              ব্যাকআপ ও রিস্টোর
+              ব্যাকআপ ও এক্সেল
             </button>
           </div>
         </div>
@@ -607,6 +618,7 @@ export default function App() {
           entry={activeEntry}
           hasSavedEntry={Boolean(entries[selectedDateKey])}
           prayerSchedule={prayerSchedule}
+          prayerSettings={prayerSettings}
           trackingStartDate={trackingStartDate}
           now={nowTick}
           onSaveEntry={handleSaveEntry}
@@ -620,6 +632,8 @@ export default function App() {
           year={year}
           monthIndex={monthIndex}
           entries={entries}
+          prayerSchedule={prayerSchedule}
+          prayerSettings={prayerSettings}
           onImportEntries={handleImportEntries}
           onLoadSample={handleLoadSample}
           onClearAll={handleClearAll}

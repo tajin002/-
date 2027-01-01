@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import type { EntriesMap } from '../types';
+import type { EntriesMap, PrayerSchedule, PrayerSettings } from '../types';
 import { MONTHS_BN } from '../utils/calendar';
 import { exportFullExcelWorkbook } from '../utils/excelExport';
 import { exportBackupJson, parseBackupJson } from '../utils/storage';
@@ -9,6 +9,8 @@ interface BackupModalProps {
   year: number;
   monthIndex: number;
   entries: EntriesMap;
+  prayerSchedule: PrayerSchedule;
+  prayerSettings: PrayerSettings;
   onImportEntries: (imported: EntriesMap) => void;
   onLoadSample: () => void;
   onClearAll: () => void;
@@ -19,6 +21,8 @@ export function BackupModal({
   year,
   monthIndex,
   entries,
+  prayerSchedule,
+  prayerSettings,
   onImportEntries,
   onLoadSample,
   onClearAll,
@@ -59,7 +63,7 @@ export function BackupModal({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl animate-modal-in overflow-hidden">
+      <div className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl animate-modal-in overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900">ব্যাকআপ ও ডেটা</h2>
@@ -103,7 +107,14 @@ export function BackupModal({
               <button
                 type="button"
                 onClick={() => {
-                  exportFullExcelWorkbook(entries, 'month', year, monthIndex);
+                  exportFullExcelWorkbook(
+                    entries,
+                    'month',
+                    year,
+                    monthIndex,
+                    prayerSchedule,
+                    prayerSettings
+                  );
                   setFeedback({ type: 'ok', text: `${MONTHS_BN[monthIndex]} মাসের এক্সেল ফাইল ডাউনলোড হয়েছে।` });
                 }}
                 className="py-2 px-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-md transition-colors whitespace-nowrap"
@@ -113,7 +124,14 @@ export function BackupModal({
               <button
                 type="button"
                 onClick={() => {
-                  exportFullExcelWorkbook(entries, 'year', year, monthIndex);
+                  exportFullExcelWorkbook(
+                    entries,
+                    'year',
+                    year,
+                    monthIndex,
+                    prayerSchedule,
+                    prayerSettings
+                  );
                   setFeedback({ type: 'ok', text: `${year} সালের এক্সেল ফাইল ডাউনলোড হয়েছে।` });
                 }}
                 className="py-2 px-2 text-xs font-semibold text-teal-900 bg-white border border-teal-300 hover:bg-teal-50 rounded-md transition-colors whitespace-nowrap"
@@ -123,7 +141,14 @@ export function BackupModal({
               <button
                 type="button"
                 onClick={() => {
-                  exportFullExcelWorkbook(entries, 'all', year, monthIndex);
+                  exportFullExcelWorkbook(
+                    entries,
+                    'all',
+                    year,
+                    monthIndex,
+                    prayerSchedule,
+                    prayerSettings
+                  );
                   setFeedback({ type: 'ok', text: 'সব সময়ের সম্পূর্ণ এক্সেল ফাইল ডাউনলোড হয়েছে।' });
                 }}
                 className="py-2 px-2 text-xs font-semibold text-teal-900 bg-white border border-teal-300 hover:bg-teal-50 rounded-md transition-colors whitespace-nowrap"

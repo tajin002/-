@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx';
-import type { DailyEntry, EntriesMap, LedgerScope, PrayerSchedule } from '../types';
+import type { DailyEntry, EntriesMap, LedgerScope, PrayerSchedule, PrayerSettings } from '../types';
 import {
   MONTHS_BN,
   TOUR_STATUS_LABELS,
@@ -12,10 +12,13 @@ import {
   sumMoneyItems,
 } from './calendar';
 import {
+  formatTime12h,
   getPrayerStatus,
   getPrayerStatusLabel,
   loadPrayerSchedule,
+  loadPrayerSettings,
   loadTrackingStartDate,
+  resolveDayPrayerInfo,
 } from './prayerTimes';
 
 function formatMoneyItemsSummary(items: { amount: number; note: string }[]): string {
@@ -87,10 +90,13 @@ export function exportFullExcelWorkbook(
   scope: LedgerScope,
   year: number,
   monthIndex: number,
-  scheduleOverride?: PrayerSchedule
+  scheduleOverride?: PrayerSchedule,
+  settingsOverride?: PrayerSettings
 ) {
   const list = getScopedEntries(entries, scope, year, monthIndex);
-  const schedule = scheduleOverride || loadPrayerSchedule();
+  const manualSchedule = scheduleOverride || loadPrayerSchedule();
+  const settings = settingsOverride || loadPrayerSettings();
+  const activeTimeZone = settings.mode === 'auto' ? settings.location.timeZone : undefined;
   const trackingStartDate = loadTrackingStartDate(entries);
   const now = new Date();
   const wb = XLSX.utils.book_new();
@@ -142,12 +148,13 @@ export function exportFullExcelWorkbook(
 
     const p = entry.prayers || { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false };
     const hasEntryOnDate = Boolean(entries[entry.date]);
+    const daySchedule = resolveDayPrayerInfo(entry.date, manualSchedule, settings).schedule;
     const statuses = {
-      fajr: getPrayerStatus(entry.date, 'fajr', p.fajr, schedule, { now, trackingStartDate, hasEntryOnDate }),
-      dhuhr: getPrayerStatus(entry.date, 'dhuhr', p.dhuhr, schedule, { now, trackingStartDate, hasEntryOnDate }),
-      asr: getPrayerStatus(entry.date, 'asr', p.asr, schedule, { now, trackingStartDate, hasEntryOnDate }),
-      maghrib: getPrayerStatus(entry.date, 'maghrib', p.maghrib, schedule, { now, trackingStartDate, hasEntryOnDate }),
-      isha: getPrayerStatus(entry.date, 'isha', p.isha, schedule, { now, trackingStartDate, hasEntryOnDate }),
+      fajr: getPrayerStatus(entry.date, 'fajr', p.fajr, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone }),
+      dhuhr: getPrayerStatus(entry.date, 'dhuhr', p.dhuhr, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone }),
+      asr: getPrayerStatus(entry.date, 'asr', p.asr, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone }),
+      maghrib: getPrayerStatus(entry.date, 'maghrib', p.maghrib, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone }),
+      isha: getPrayerStatus(entry.date, 'isha', p.isha, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone }),
     };
     const dayQaza = Object.values(statuses).filter((st) => st === 'qaza').length;
     sumQaza += dayQaza;
@@ -206,11 +213,18 @@ export function exportFullExcelWorkbook(
   wsMaster['!cols'] = autoFitColumns(masterRows);
   XLSX.utils.book_append_sheet(wb, wsMaster, 'সম্পূর্ণ দৈনিক বিবরণ');
 
-  // Sheet 2: Prayer Tracker Sheet
+  // Sheet 2: Prayer Tracker Sheet (with exact date-wise location prayer times!)
   const prayerHeaders = [
     'তারিখ (ISO)',
     'তারিখ',
     'বার',
+    'লোকেশন',
+    'ফজর সময়',
+    'সূর্যোদয়',
+    'যোহর সময়',
+    'আসর সময়',
+    'মাগরিব সময়',
+    'এশা সময়',
     'ফজর',
     'যোহর',
     'আসর',
@@ -229,23 +243,32 @@ export function exportFullExcelWorkbook(
   const prayerBody = list.map((entry) => {
     const p = entry.prayers || { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false };
     const hasEntryOnDate = Boolean(entries[entry.date]);
+    const dayInfo = resolveDayPrayerInfo(entry.date, manualSchedule, settings);
+    const daySchedule = dayInfo.schedule;
     if (p.fajr) fajrTotal++;
     if (p.dhuhr) dhuhrTotal++;
     if (p.asr) asrTotal++;
     if (p.maghrib) maghribTotal++;
     if (p.isha) ishaTotal++;
 
-    const stFajr = getPrayerStatus(entry.date, 'fajr', p.fajr, schedule, { now, trackingStartDate, hasEntryOnDate });
-    const stDhuhr = getPrayerStatus(entry.date, 'dhuhr', p.dhuhr, schedule, { now, trackingStartDate, hasEntryOnDate });
-    const stAsr = getPrayerStatus(entry.date, 'asr', p.asr, schedule, { now, trackingStartDate, hasEntryOnDate });
-    const stMaghrib = getPrayerStatus(entry.date, 'maghrib', p.maghrib, schedule, { now, trackingStartDate, hasEntryOnDate });
-    const stIsha = getPrayerStatus(entry.date, 'isha', p.isha, schedule, { now, trackingStartDate, hasEntryOnDate });
+    const stFajr = getPrayerStatus(entry.date, 'fajr', p.fajr, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone });
+    const stDhuhr = getPrayerStatus(entry.date, 'dhuhr', p.dhuhr, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone });
+    const stAsr = getPrayerStatus(entry.date, 'asr', p.asr, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone });
+    const stMaghrib = getPrayerStatus(entry.date, 'maghrib', p.maghrib, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone });
+    const stIsha = getPrayerStatus(entry.date, 'isha', p.isha, daySchedule, { now, trackingStartDate, hasEntryOnDate, timeZone: activeTimeZone });
     const dayQaza = [stFajr, stDhuhr, stAsr, stMaghrib, stIsha].filter((s) => s === 'qaza').length;
     const cnt = countPrayers(p);
     return [
       entry.date,
       formatFullDateBn(entry.date),
       getWeekdayName(entry.date),
+      dayInfo.locationLabel,
+      formatTime12h(daySchedule.fajr.start),
+      formatTime12h(dayInfo.sunrise),
+      formatTime12h(daySchedule.dhuhr.start),
+      formatTime12h(daySchedule.asr.start),
+      formatTime12h(daySchedule.maghrib.start),
+      formatTime12h(daySchedule.isha.start),
       getPrayerStatusLabel(stFajr),
       getPrayerStatusLabel(stDhuhr),
       getPrayerStatusLabel(stAsr),
@@ -261,6 +284,13 @@ export function exportFullExcelWorkbook(
     '',
     'মোট আদায়',
     `${list.length} দিন`,
+    settings.mode === 'auto' ? settings.location.nameBn : 'ম্যানুয়াল সময়',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
     fajrTotal,
     dhuhrTotal,
     asrTotal,
