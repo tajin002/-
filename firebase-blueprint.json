@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "DailyEntry": {
+      "title": "DailyEntry",
+      "description": "A single day record containing journal note, task reminders, five daily prayers, itemized deposits, itemized expenses, and optional tour log.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user who owns this entry.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Calendar date key in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Free-form daily work and events note.",
+          "maxLength": 5000
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Bounded list (max 100) of checkable daily task items."
+        },
+        "prayers": {
+          "type": "object",
+          "description": "Boolean completion map for fajr, dhuhr, asr, maghrib, and isha."
+        },
+        "deposits": {
+          "type": "array",
+          "description": "Bounded list (max 100) of itemized daily deposit entries."
+        },
+        "expenses": {
+          "type": "array",
+          "description": "Bounded list (max 100) of itemized daily expense entries."
+        },
+        "tour": {
+          "type": "object",
+          "description": "Tour state including enabled flag, destination, status, note, and bounded expenses list."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this entry document was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when this entry document was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "note",
+        "tasks",
+        "prayers",
+        "deposits",
+        "expenses",
+        "tour",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Private prayer waqt time schedule and tracking start date for a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the authenticated user.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prayerSchedule": {
+          "type": "object",
+          "description": "Start and end HH:MM windows for fajr, dhuhr, asr, maghrib, and isha."
+        },
+        "trackingStartDate": {
+          "type": "string",
+          "description": "Date key (YYYY-MM-DD) from which automatic Qaza tracking starts.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "prayerSchedule",
+        "trackingStartDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/entries/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyEntry" },
+      "description": "Private daily journal, prayer, deposit, expense, and tour record scoped strictly to the owning user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Private user preferences (prayer waqt schedule and Qaza tracking start date)."
+    }
+  }
+}

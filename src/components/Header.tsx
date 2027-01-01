@@ -3,17 +3,29 @@ import type { ViewTab } from '../types';
 interface HeaderProps {
   activeTab: ViewTab;
   onSelectTab: (tab: ViewTab) => void;
-  onOpenToday: () => void;
+  userEmail: string | null;
+  userName: string | null;
+  onOpenAccount: () => void;
 }
 
 const NAV_ITEMS: { id: ViewTab; label: string }[] = [
   { id: 'calendar', label: 'মাসিক পঞ্জিকা' },
+  { id: 'prayers', label: 'নামাজ' },
   { id: 'deposits', label: 'দৈনন্দিন জমা' },
   { id: 'expenses', label: 'দৈনন্দিন খরচ' },
   { id: 'tours', label: 'ট্যুর ও খরচ' },
 ];
 
-export function Header({ activeTab, onSelectTab, onOpenToday }: HeaderProps) {
+export function Header({
+  activeTab,
+  onSelectTab,
+  userEmail,
+  userName,
+  onOpenAccount,
+}: HeaderProps) {
+  const isSignedIn = Boolean(userEmail);
+  const displayLabel = userName ? userName.split(' ')[0] : 'অ্যাকাউন্ট';
+
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-slate-200 no-print">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
@@ -56,13 +68,17 @@ export function Header({ activeTab, onSelectTab, onOpenToday }: HeaderProps) {
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action */}
+        {/* Zone 3: 1 primary action (Login / Account) */}
         <button
           type="button"
-          onClick={onOpenToday}
-          className="px-4 py-2 text-sm font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 active:bg-teal-900 transition-colors whitespace-nowrap shrink-0"
+          onClick={onOpenAccount}
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            isSignedIn
+              ? 'text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100'
+              : 'text-white bg-teal-700 hover:bg-teal-800 active:bg-teal-900'
+          }`}
         >
-          আজকের নোট
+          {isSignedIn ? displayLabel : 'লগইন'}
         </button>
       </div>
 

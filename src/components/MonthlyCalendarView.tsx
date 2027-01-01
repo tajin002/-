@@ -4,14 +4,16 @@ import {
   ChevronRight,
   Compass,
   Download,
+  FileSpreadsheet,
   List,
   Plus,
 } from 'lucide-react';
-import type { CalendarViewMode, EntriesMap } from '../types';
+import type { CalendarViewMode, EntriesMap, PrayerSchedule } from '../types';
 import {
   MONTHS_BN,
   TOUR_STATUS_LABELS,
   WEEKDAYS_SHORT_BN,
+  countPrayers,
   formatCurrency,
   formatDateKey,
   formatNumberCompact,
@@ -24,11 +26,16 @@ import {
   isWeekendDay,
   sumMoneyItems,
 } from '../utils/calendar';
+import { exportFullExcelWorkbook } from '../utils/excelExport';
+import { countDayQaza } from '../utils/prayerTimes';
 
 interface MonthlyCalendarViewProps {
   year: number;
   monthIndex: number;
   entries: EntriesMap;
+  prayerSchedule: PrayerSchedule;
+  trackingStartDate: string;
+  now: Date;
   viewMode: CalendarViewMode;
   onChangeYear: (year: number) => void;
   onChangeMonth: (monthIndex: number) => void;
@@ -42,6 +49,9 @@ export function MonthlyCalendarView({
   year,
   monthIndex,
   entries,
+  prayerSchedule,
+  trackingStartDate,
+  now,
   viewMode,
   onChangeYear,
   onChangeMonth,
@@ -178,6 +188,18 @@ export function MonthlyCalendarView({
               <span>তালিকা</span>
             </button>
           </div>
+
+          {/* Excel Full Report Export */}
+          <button
+            type="button"
+            onClick={() =>
+              exportFullExcelWorkbook(entries, 'month', year, monthIndex, prayerSchedule)
+            }
+            className="inline-flex items-center gap-1.5 px-3.5 h-10 text-xs sm:text-sm font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 whitespace-nowrap transition-colors"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>এক্সেল</span>
+          </button>
 
           {/* Backup & Restore */}
           <button
@@ -335,6 +357,14 @@ export function MonthlyCalendarView({
               const dayTourExpense = entry?.tour.enabled ? sumMoneyItems(entry.tour.expenses) : 0;
               const totalTasks = entry?.tasks.length || 0;
               const doneTasks = entry?.tasks.filter((t) => t.done).length || 0;
+              const prayerCount = countPrayers(entry?.prayers);
+              const qazaCount = countDayQaza(
+                dateKey,
+                entries,
+                prayerSchedule,
+                trackingStartDate,
+                now
+              );
               const notePreview = entry?.note.trim() || entry?.tasks[0]?.text || '';
               const isTour = Boolean(entry?.tour.enabled);
 
@@ -401,8 +431,25 @@ export function MonthlyCalendarView({
                   </div>
 
                   {/* Compact bottom numeric summary */}
-                  {(dayDeposit > 0 || dayExpense > 0 || dayTourExpense > 0) && (
+                  {(dayDeposit > 0 ||
+                    dayExpense > 0 ||
+                    dayTourExpense > 0 ||
+                    prayerCount > 0 ||
+                    qazaCount > 0) && (
                     <div className="mt-2 pt-1.5 border-t border-slate-100 flex flex-col gap-0.5 text-[11px] font-mono tabular-nums w-full">
+                      {(prayerCount > 0 || qazaCount > 0) && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-sans text-teal-700">নামাজ</span>
+                          <span className="flex items-center gap-1">
+                            <span className="text-teal-700">{prayerCount}/5</span>
+                            {qazaCount > 0 && (
+                              <span className="font-sans text-rose-700 font-semibold">
+                                ({qazaCount} কাজা)
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
                       {dayDeposit > 0 && (
                         <div className="flex items-center justify-between text-emerald-700">
                           <span className="font-sans">জমা</span>
@@ -437,6 +484,7 @@ export function MonthlyCalendarView({
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
                   <th className="py-3 px-4 text-left whitespace-nowrap">তারিখ</th>
                   <th className="py-3 px-4 text-left">কাজ ও সারাদিনের নোট</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">নামাজ</th>
                   <th className="py-3 px-4 text-left whitespace-nowrap">ট্যুর তথ্য</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap">জমা</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap">খরচ</th>
@@ -454,6 +502,14 @@ export function MonthlyCalendarView({
                   const tourExpense = entry?.tour.enabled ? sumMoneyItems(entry.tour.expenses) : 0;
                   const totalTasks = entry?.tasks.length || 0;
                   const doneTasks = entry?.tasks.filter((t) => t.done).length || 0;
+                  const prayerCount = countPrayers(entry?.prayers);
+                  const qazaCount = countDayQaza(
+                    dateKey,
+                    entries,
+                    prayerSchedule,
+                    trackingStartDate,
+                    now
+                  );
 
                   return (
                     <tr
@@ -493,6 +549,29 @@ export function MonthlyCalendarView({
                           </div>
                         ) : (
                           <span className="text-slate-300 text-xs">কোনো নোট নেই</span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-3 text-center align-top whitespace-nowrap font-mono tabular-nums text-xs">
+                        {prayerCount > 0 || qazaCount > 0 ? (
+                          <div className="flex flex-col items-center">
+                            <span
+                              className={
+                                prayerCount === 5
+                                  ? 'font-semibold text-teal-700'
+                                  : 'text-slate-700 font-medium'
+                              }
+                            >
+                              {prayerCount}/5
+                            </span>
+                            {qazaCount > 0 && (
+                              <span className="font-sans text-[11px] font-semibold text-rose-700">
+                                {qazaCount} কাজা
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-300">—</span>
                         )}
                       </td>
 

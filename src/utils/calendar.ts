@@ -1,4 +1,4 @@
-import type { DailyEntry, EntriesMap, MoneyItem, TourStatus } from '../types';
+import type { DailyEntry, EntriesMap, MoneyItem, PrayerKey, PrayerLog, TourStatus } from '../types';
 
 export const MONTHS_BN = [
   'জানুয়ারি',
@@ -56,6 +56,29 @@ export const TOUR_STATUS_LABELS: Record<TourStatus, string> = {
   return: 'ফিরেছি',
   daytrip: 'একদিনের ট্যুর',
 };
+
+export const PRAYER_LIST: { key: PrayerKey; label: string }[] = [
+  { key: 'fajr', label: 'ফজর' },
+  { key: 'dhuhr', label: 'যোহর' },
+  { key: 'asr', label: 'আসর' },
+  { key: 'maghrib', label: 'মাগরিব' },
+  { key: 'isha', label: 'এশা' },
+];
+
+export function createEmptyPrayers(): PrayerLog {
+  return {
+    fajr: false,
+    dhuhr: false,
+    asr: false,
+    maghrib: false,
+    isha: false,
+  };
+}
+
+export function countPrayers(prayers?: PrayerLog): number {
+  if (!prayers) return 0;
+  return PRAYER_LIST.reduce((acc, p) => acc + (prayers[p.key] ? 1 : 0), 0);
+}
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
@@ -134,6 +157,7 @@ export function createEmptyEntry(date: string): DailyEntry {
     date,
     note: '',
     tasks: [],
+    prayers: createEmptyPrayers(),
     deposits: [],
     expenses: [],
     tour: {
@@ -152,6 +176,7 @@ export function hasEntryContent(entry?: DailyEntry): boolean {
   return (
     entry.note.trim().length > 0 ||
     entry.tasks.length > 0 ||
+    countPrayers(entry.prayers) > 0 ||
     entry.deposits.length > 0 ||
     entry.expenses.length > 0 ||
     (entry.tour.enabled &&
@@ -170,6 +195,8 @@ export function getMonthTotals(entries: EntriesMap, year: number, monthIndex: nu
   let tourDays = 0;
   let totalTasks = 0;
   let doneTasks = 0;
+  let prayersDone = 0;
+  let fullPrayerDays = 0;
 
   for (const [key, entry] of Object.entries(entries)) {
     if (!key.startsWith(prefix)) continue;
@@ -182,6 +209,9 @@ export function getMonthTotals(entries: EntriesMap, year: number, monthIndex: nu
     }
     totalTasks += entry.tasks.length;
     doneTasks += entry.tasks.filter((t) => t.done).length;
+    const pCount = countPrayers(entry.prayers);
+    prayersDone += pCount;
+    if (pCount === 5) fullPrayerDays += 1;
   }
 
   return {
@@ -194,6 +224,8 @@ export function getMonthTotals(entries: EntriesMap, year: number, monthIndex: nu
     tourDays,
     totalTasks,
     doneTasks,
+    prayersDone,
+    fullPrayerDays,
   };
 }
 

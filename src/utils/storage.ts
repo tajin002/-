@@ -1,5 +1,11 @@
-import type { AppBackup, DailyEntry, EntriesMap } from '../types';
-import { createEmptyEntry, createId, formatDateKey, hasEntryContent } from './calendar';
+import type { AppBackup, DailyEntry, EntriesMap, PrayerLog } from '../types';
+import {
+  createEmptyEntry,
+  createEmptyPrayers,
+  createId,
+  formatDateKey,
+  hasEntryContent,
+} from './calendar';
 
 const STORAGE_KEY = 'dinlipi_entries_v1';
 
@@ -36,10 +42,23 @@ function normalizeEntry(date: string, raw: unknown): DailyEntry {
       ? rawTour.status!
       : 'departure';
 
+  const rawPrayers =
+    obj.prayers && typeof obj.prayers === 'object'
+      ? (obj.prayers as Partial<PrayerLog>)
+      : undefined;
+  const prayers: PrayerLog = {
+    fajr: Boolean(rawPrayers?.fajr),
+    dhuhr: Boolean(rawPrayers?.dhuhr),
+    asr: Boolean(rawPrayers?.asr),
+    maghrib: Boolean(rawPrayers?.maghrib),
+    isha: Boolean(rawPrayers?.isha),
+  };
+
   return {
     date,
     note: typeof obj.note === 'string' ? obj.note : '',
     tasks,
+    prayers,
     deposits: sanitizeMoneyList(obj.deposits),
     expenses: sanitizeMoneyList(obj.expenses),
     tour: {
@@ -139,6 +158,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
         { id: createId(), text: 'ট্যুরের ব্যাগ গোছানো', done: true },
         { id: createId(), text: 'রুমের বিদ্যুৎ বিল পরিশোধ', done: false },
       ],
+      prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
       deposits: [{ id: createId(), amount: 25000, note: 'মাসিক বেতন / জমা' }],
       expenses: [
         { id: createId(), amount: 180, note: 'সকালের নাস্তা ও চা' },
@@ -157,6 +177,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
       date: d(2),
       note: 'সকালে কক্সবাজার পৌঁছে হোটেলে চেক-ইন করলাম। বিকেলে সুগন্ধা ও লাবনী বিচে সূর্যাস্ত দেখেছি।',
       tasks: [{ id: createId(), text: 'হোটেলে চেক-ইন ও বিশ্রাম', done: true }],
+      prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: false },
       deposits: [],
       expenses: [{ id: createId(), amount: 220, note: 'চা-নাস্তা ও শুকনা খাবার' }],
       tour: {
@@ -176,6 +197,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
       date: d(3),
       note: 'সকালে হিমছড়ি ঘুরে দুপুরের পর ঢাকার উদ্দেশ্যে রওনা দিয়েছি। দারুণ একটি ট্রিপ ছিল।',
       tasks: [{ id: createId(), text: 'পরিবারের জন্য শুঁটকি ও উপহার কেনা', done: true }],
+      prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
       deposits: [],
       expenses: [],
       tour: {
@@ -197,6 +219,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
         { id: createId(), text: 'প্রজেক্ট রিপোর্ট সাবমিট', done: true },
         { id: createId(), text: 'ওয়াইফাই বিল পরিশোধ', done: true },
       ],
+      prayers: { ...createEmptyPrayers(), fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
       deposits: [{ id: createId(), amount: 4500, note: 'ফ্রিল্যান্স কাজ থেকে জমা' }],
       expenses: [
         { id: createId(), amount: 1000, note: 'বাসার ওয়াইফাই বিল' },
@@ -209,6 +232,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
       date: d(8),
       note: 'বিকালে বইমেলায় গিয়েছিলাম, নতুন দুটি বই কিনেছি।',
       tasks: [{ id: createId(), text: 'সন্ধ্যায় হাঁটাহাঁটি ৩০ মিনিট', done: true }],
+      prayers: { fajr: false, dhuhr: true, asr: true, maghrib: true, isha: true },
       deposits: [],
       expenses: [
         { id: createId(), amount: 650, note: 'বই কেনা' },

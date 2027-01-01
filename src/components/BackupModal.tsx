@@ -1,9 +1,13 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Download, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { Download, FileSpreadsheet, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import type { EntriesMap } from '../types';
+import { MONTHS_BN } from '../utils/calendar';
+import { exportFullExcelWorkbook } from '../utils/excelExport';
 import { exportBackupJson, parseBackupJson } from '../utils/storage';
 
 interface BackupModalProps {
+  year: number;
+  monthIndex: number;
   entries: EntriesMap;
   onImportEntries: (imported: EntriesMap) => void;
   onLoadSample: () => void;
@@ -12,6 +16,8 @@ interface BackupModalProps {
 }
 
 export function BackupModal({
+  year,
+  monthIndex,
   entries,
   onImportEntries,
   onLoadSample,
@@ -83,6 +89,49 @@ export function BackupModal({
               {feedback.text}
             </div>
           )}
+
+          {/* Full Multi-Sheet Excel Export */}
+          <div className="bg-teal-50/60 border border-teal-200 rounded-lg p-3.5 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-teal-900">
+              <FileSpreadsheet className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>সম্পূর্ণ এক্সেল শিট (.xlsx) — সব ডিটেইলসসহ</span>
+            </div>
+            <p className="text-[11px] text-teal-800/80 leading-relaxed">
+              প্রতিদিনের নোট, কাজ, ৫ ওয়াক্ত নামাজ, জমা, খরচ এবং ট্যুরের বিস্তারিত আলাদা আলাদা শিটে সাজানো থাকবে।
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  exportFullExcelWorkbook(entries, 'month', year, monthIndex);
+                  setFeedback({ type: 'ok', text: `${MONTHS_BN[monthIndex]} মাসের এক্সেল ফাইল ডাউনলোড হয়েছে।` });
+                }}
+                className="py-2 px-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-md transition-colors whitespace-nowrap"
+              >
+                এই মাস
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportFullExcelWorkbook(entries, 'year', year, monthIndex);
+                  setFeedback({ type: 'ok', text: `${year} সালের এক্সেল ফাইল ডাউনলোড হয়েছে।` });
+                }}
+                className="py-2 px-2 text-xs font-semibold text-teal-900 bg-white border border-teal-300 hover:bg-teal-50 rounded-md transition-colors whitespace-nowrap"
+              >
+                {year} সাল
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportFullExcelWorkbook(entries, 'all', year, monthIndex);
+                  setFeedback({ type: 'ok', text: 'সব সময়ের সম্পূর্ণ এক্সেল ফাইল ডাউনলোড হয়েছে।' });
+                }}
+                className="py-2 px-2 text-xs font-semibold text-teal-900 bg-white border border-teal-300 hover:bg-teal-50 rounded-md transition-colors whitespace-nowrap"
+              >
+                সব সময়
+              </button>
+            </div>
+          </div>
 
           <button
             type="button"

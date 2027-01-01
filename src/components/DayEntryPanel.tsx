@@ -9,10 +9,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { DailyEntry, MoneyItem, TourStatus } from '../types';
+import type { DailyEntry, MoneyItem, PrayerSchedule, TourStatus } from '../types';
 import {
+  PRAYER_LIST,
   TOUR_STATUS_LABELS,
+  countPrayers,
   createEmptyEntry,
+  createEmptyPrayers,
   createId,
   formatCurrency,
   formatFullDateBn,
@@ -20,10 +23,15 @@ import {
   shiftDateKey,
   sumMoneyItems,
 } from '../utils/calendar';
+import { getPrayerStatus, getPrayerStatusLabel } from '../utils/prayerTimes';
 
 interface DayEntryPanelProps {
   dateKey: string;
   entry: DailyEntry;
+  hasSavedEntry: boolean;
+  prayerSchedule: PrayerSchedule;
+  trackingStartDate: string;
+  now: Date;
   onSaveEntry: (updated: DailyEntry) => void;
   onChangeDate: (nextDateKey: string) => void;
   onClose: () => void;
@@ -34,6 +42,10 @@ const TOUR_STATUSES: TourStatus[] = ['departure', 'staying', 'return', 'daytrip'
 export function DayEntryPanel({
   dateKey,
   entry,
+  hasSavedEntry,
+  prayerSchedule,
+  trackingStartDate,
+  now,
   onSaveEntry,
   onChangeDate,
   onClose,
@@ -224,6 +236,80 @@ export function DayEntryPanel({
               placeholder="আজ কী কী কাজ করেছেন, কোথায় গিয়েছেন বা কী ঘটেছে নিজের মতো করে লিখে রাখুন..."
               className="w-full rounded-lg border border-slate-200 bg-slate-50/40 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-teal-600 focus:outline-none transition-colors leading-relaxed resize-y"
             />
+          </section>
+
+          {/* 1b. Five Waqt Prayer Tracker */}
+          <section className="pt-5 border-t border-slate-100">
+            <div className="flex items-center justify-between mb-2.5">
+              <h3 className="text-sm font-semibold text-slate-900">পাঁচ ওয়াক্ত নামাজ</h3>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-mono tabular-nums text-teal-700 font-semibold">
+                  {countPrayers(entry.prayers)}/5 আদায়
+                </span>
+                {(() => {
+                  const currentPrayers = entry.prayers || createEmptyPrayers();
+                  const qCount = PRAYER_LIST.filter(
+                    (item) =>
+                      getPrayerStatus(dateKey, item.key, currentPrayers[item.key], prayerSchedule, {
+                        now,
+                        trackingStartDate,
+                        hasEntryOnDate: hasSavedEntry,
+                      }) === 'qaza'
+                  ).length;
+                  return qCount > 0 ? (
+                    <span className="text-rose-700 font-semibold">· {qCount} কাজা</span>
+                  ) : null;
+                })()}
+              </div>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {PRAYER_LIST.map((prayer) => {
+                const currentPrayers = entry.prayers || createEmptyPrayers();
+                const done = currentPrayers[prayer.key];
+                const status = getPrayerStatus(dateKey, prayer.key, done, prayerSchedule, {
+                  now,
+                  trackingStartDate,
+                  hasEntryOnDate: hasSavedEntry,
+                });
+                return (
+                  <button
+                    key={prayer.key}
+                    type="button"
+                    aria-pressed={done}
+                    onClick={() =>
+                      commit({
+                        ...entry,
+                        prayers: { ...currentPrayers, [prayer.key]: !done },
+                      })
+                    }
+                    className={`py-2 px-1 rounded-lg border flex flex-col items-center gap-1 transition-colors ${
+                      status === 'done'
+                        ? 'bg-teal-700 text-white border-teal-700'
+                        : status === 'qaza'
+                        ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
+                        : status === 'active'
+                        ? 'bg-teal-50/70 text-teal-900 border-teal-500'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-teal-500'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold whitespace-nowrap">{prayer.label}</span>
+                    <span
+                      className={`text-[10px] font-semibold leading-none ${
+                        status === 'done'
+                          ? 'text-teal-100'
+                          : status === 'qaza'
+                          ? 'text-rose-700'
+                          : status === 'active'
+                          ? 'text-teal-700'
+                          : 'text-slate-400'
+                      }`}
+                    >
+                      {status === 'done' ? '✓ আদায়' : getPrayerStatusLabel(status)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           {/* 2. Daily Tasks / Reminders */}

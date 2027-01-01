@@ -1,0 +1,187 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() == 5 && val.matches('^([01]\\d|2[0-3]):([0-5]\\d)$');
+    }
+
+    function isValidTimeWindow(win) {
+      return win is map
+        && win.keys().hasAll(['start', 'end'])
+        && win.keys().hasOnly(['start', 'end'])
+        && isValidTimeStr(win.start)
+        && isValidTimeStr(win.end);
+    }
+
+    function isValidPrayerLog(prayers) {
+      return prayers is map
+        && prayers.keys().hasAll(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && prayers.keys().hasOnly(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && prayers.fajr is bool
+        && prayers.dhuhr is bool
+        && prayers.asr is bool
+        && prayers.maghrib is bool
+        && prayers.isha is bool;
+    }
+
+    function isValidBoundedList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidTourInfo(tour) {
+      return tour is map
+        && tour.keys().hasAll(['enabled', 'destination', 'status', 'note', 'expenses'])
+        && tour.keys().hasOnly(['enabled', 'destination', 'status', 'note', 'expenses'])
+        && tour.enabled is bool
+        && tour.destination is string && tour.destination.size() <= 200
+        && tour.status in ['departure', 'staying', 'return', 'daytrip']
+        && tour.note is string && tour.note.size() <= 2000
+        && isValidBoundedList(tour.expenses, 100);
+    }
+
+    function isValidDailyEntry(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'note', 'tasks', 'prayers',
+          'deposits', 'expenses', 'tour', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'date', 'note', 'tasks', 'prayers',
+          'deposits', 'expenses', 'tour', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.date is string && data.date == dateKey && isValidDateKey(data.date)
+        && data.note is string && data.note.size() <= 5000
+        && isValidBoundedList(data.tasks, 100)
+        && isValidPrayerLog(data.prayers)
+        && isValidBoundedList(data.deposits, 100)
+        && isValidBoundedList(data.expenses, 100)
+        && isValidTourInfo(data.tour)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll(['ownerId', 'prayerSchedule', 'trackingStartDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'prayerSchedule', 'trackingStartDate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.prayerSchedule is map
+        && data.prayerSchedule.keys().hasAll(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && data.prayerSchedule.keys().hasOnly(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])
+        && isValidTimeWindow(data.prayerSchedule.fajr)
+        && isValidTimeWindow(data.prayerSchedule.dhuhr)
+        && isValidTimeWindow(data.prayerSchedule.asr)
+        && isValidTimeWindow(data.prayerSchedule.maghrib)
+        && isValidTimeWindow(data.prayerSchedule.isha)
+        && isValidDateKey(data.trackingStartDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- User Daily Entries ---
+    match /users/{userId}/entries/{dateKey} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && isValidDateKey(dateKey)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidDateKey(dateKey)
+        && isValidDailyEntry(incoming(), userId, dateKey)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidDateKey(dateKey)
+        && isValidDailyEntry(incoming(), userId, dateKey)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().date == existing().date
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'note', 'tasks', 'prayers', 'deposits', 'expenses', 'tour', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidDateKey(dateKey)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // --- User Preferences (Prayer Schedule & Tracking Start Date) ---
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences'
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences'
+        && isValidPreferences(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences'
+        && isValidPreferences(incoming(), userId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'prayerSchedule', 'trackingStartDate', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && settingId == 'preferences'
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
