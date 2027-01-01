@@ -1,0 +1,6 @@
+{
+  "name": "দিনলিপি — ডেইলি নোট, জমা-খরচ ও ট্যুর",
+  "description": "প্রতিদিনের কাজের রিমাইন্ডার, সারাদিনের নোট, দৈনন্দিন জমা-খরচের হিসাব এবং ট্যুর ট্র্যাকার অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

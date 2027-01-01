@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#0F766E"/>
+  <!-- Clean minimal calendar/journal emblem -->
+  <rect x="116" y="132" width="280" height="260" rx="34" fill="#FFFFFF"/>
+  <!-- Top binding bar -->
+  <rect x="116" y="132" width="280" height="78" rx="34" fill="#134E4A"/>
+  <rect x="116" y="176" width="280" height="34" fill="#134E4A"/>
+  <!-- Binder rings -->
+  <rect x="178" y="102" width="24" height="58" rx="12" fill="#CCFBF1"/>
+  <rect x="310" y="102" width="24" height="58" rx="12" fill="#CCFBF1"/>
+  <!-- Clean journal lines / date grid marks -->
+  <rect x="160" y="246" width="52" height="38" rx="10" fill="#0F766E"/>
+  <rect x="230" y="246" width="52" height="38" rx="10" fill="#CBD5E1"/>
+  <rect x="300" y="246" width="52" height="38" rx="10" fill="#CBD5E1"/>
+  <rect x="160" y="306" width="52" height="38" rx="10" fill="#CBD5E1"/>
+  <rect x="230" y="306" width="122" height="38" rx="10" fill="#14B8A6"/>
+</svg>
