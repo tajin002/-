@@ -23,6 +23,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { PrayerView } from './components/PrayerView';
 import { TourView } from './components/TourView';
+import { useTabSwipe } from './hooks/useTabSwipe';
 import { auth, googleProvider } from './firebase';
 import type {
   CalendarViewMode,
@@ -57,6 +58,8 @@ import {
 } from './utils/prayerTimes';
 import { buildSampleEntries, loadEntries, saveEntries } from './utils/storage';
 
+const TAB_ORDER: ViewTab[] = ['calendar', 'prayers', 'expenses', 'tours'];
+
 function formatSyncTimeBn(): string {
   const now = new Date();
   return now.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
@@ -65,6 +68,7 @@ function formatSyncTimeBn(): string {
 export default function App() {
   const now = new Date();
   const [activeTab, setActiveTab] = useState<ViewTab>('calendar');
+  const [tabDirection, setTabDirection] = useState<'none' | 'next' | 'prev'>('none');
   const [year, setYear] = useState<number>(now.getFullYear());
   const [monthIndex, setMonthIndex] = useState<number>(now.getMonth());
   const [viewMode, setViewMode] = useState<CalendarViewMode>('grid');
@@ -504,21 +508,60 @@ export default function App() {
     }
   };
 
+  const handleSelectTab = useCallback(
+    (nextTab: ViewTab) => {
+      if (nextTab === activeTab) return;
+      const curIdx = TAB_ORDER.indexOf(activeTab);
+      const nextIdx = TAB_ORDER.indexOf(nextTab);
+      setTabDirection(nextIdx > curIdx ? 'next' : 'prev');
+      setActiveTab(nextTab);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [activeTab]
+  );
+
+  const swipeHandlers = useTabSwipe({
+    enabled: !selectedDateKey && !isBackupOpen && !isAccountOpen,
+    onSwipeLeft: () => {
+      const curIdx = TAB_ORDER.indexOf(activeTab);
+      if (curIdx < TAB_ORDER.length - 1) {
+        handleSelectTab(TAB_ORDER[curIdx + 1]);
+      }
+    },
+    onSwipeRight: () => {
+      const curIdx = TAB_ORDER.indexOf(activeTab);
+      if (curIdx > 0) {
+        handleSelectTab(TAB_ORDER[curIdx - 1]);
+      }
+    },
+  });
+
   const activeEntry = selectedDateKey
     ? entries[selectedDateKey] || createEmptyEntry(selectedDateKey)
     : null;
 
+  const tabAnimClass =
+    tabDirection === 'next'
+      ? 'animate-tab-next'
+      : tabDirection === 'prev'
+      ? 'animate-tab-prev'
+      : '';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 overflow-x-clip">
       <Header
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         userEmail={user?.email || null}
         userName={user?.displayName || null}
         onOpenAccount={() => setIsAccountOpen(true)}
       />
 
-      <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-24 md:pb-12">
+      <main
+        {...swipeHandlers}
+        className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-24 md:pb-12 touch-pan-y"
+      >
+        <div key={activeTab} className={tabAnimClass}>
         {activeTab === 'calendar' && (
           <MonthlyCalendarView
             year={year}
@@ -579,6 +622,7 @@ export default function App() {
             onSelectDate={handleSelectDate}
           />
         )}
+        </div>
       </main>
 
       <footer className="hidden md:block border-t border-slate-200/80 bg-white no-print">
