@@ -97,7 +97,7 @@ export function BackupModal({
               <span>সম্পূর্ণ এক্সেল শিট (.xlsx) — সব ডিটেইলসসহ</span>
             </div>
             <p className="text-[11px] text-teal-800/80 leading-relaxed">
-              প্রতিদিনের নোট, কাজ, ৫ ওয়াক্ত নামাজ, জমা, খরচ এবং ট্যুরের বিস্তারিত আলাদা আলাদা শিটে সাজানো থাকবে।
+              প্রতিদিনের নোট, কাজ, ৫ ওয়াক্ত নামাজ, দৈনন্দিন খরচ এবং আলাদা ট্যুর খরচের বিস্তারিত ৪টি শিটে সাজানো থাকবে।
             </p>
             <div className="grid grid-cols-3 gap-1.5">
               <button
@@ -187,7 +187,7 @@ export function BackupModal({
             ) : (
               <div className="bg-rose-50 border border-rose-200 rounded-lg p-3.5 space-y-2.5">
                 <p className="text-xs text-rose-800 font-medium">
-                  আপনি কি নিশ্চিত? সব দিনের নোট, জমা, খরচ ও ট্যুরের হিসাব স্থায়ীভাবে মুছে যাবে।
+                  আপনি কি নিশ্চিত? সব দিনের নোট, নামাজ, দৈনন্দিন খরচ ও ট্যুরের হিসাব স্থায়ীভাবে মুছে যাবে।
                 </p>
                 <div className="flex items-center gap-2">
                   <button

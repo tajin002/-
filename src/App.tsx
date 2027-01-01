@@ -340,17 +340,12 @@ export default function App() {
     setSelectedDateKey(dateKey);
   };
 
-  const handleQuickAddMoney = (
-    kind: 'deposits' | 'expenses',
-    dateKey: string,
-    amount: number,
-    note: string
-  ) => {
+  const handleAddDailyExpense = (dateKey: string, amount: number, note: string) => {
     setEntries((prev) => {
       const existing = prev[dateKey] || createEmptyEntry(dateKey);
       const updated: DailyEntry = {
         ...existing,
-        [kind]: [...existing[kind], { id: createId(), amount, note }],
+        expenses: [...existing.expenses, { id: createId(), amount, note }],
         updatedAt: new Date().toISOString(),
       };
       scheduleEntryCloudWrite(dateKey, updated);
@@ -358,17 +353,13 @@ export default function App() {
     });
   };
 
-  const handleDeleteMoneyItem = (
-    kind: 'deposits' | 'expenses',
-    dateKey: string,
-    itemId: string
-  ) => {
+  const handleDeleteDailyExpense = (dateKey: string, itemId: string) => {
     setEntries((prev) => {
       const existing = prev[dateKey];
       if (!existing) return prev;
       const updated: DailyEntry = {
         ...existing,
-        [kind]: existing[kind].filter((i) => i.id !== itemId),
+        expenses: existing.expenses.filter((i) => i.id !== itemId),
         updatedAt: new Date().toISOString(),
       };
       const next = { ...prev };
@@ -510,7 +501,7 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7F9] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F4F6F8] bg-[radial-gradient(ellipse_at_top,_rgba(20,184,166,0.06),_transparent_55%)] text-slate-900">
       <Header
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -555,35 +546,13 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'deposits' && (
-          <LedgerView
-            mode="deposit"
-            year={year}
-            monthIndex={monthIndex}
-            entries={entries}
-            onQuickAdd={(dateKey, amount, note) =>
-              handleQuickAddMoney('deposits', dateKey, amount, note)
-            }
-            onDeleteItem={(dateKey, itemId) =>
-              handleDeleteMoneyItem('deposits', dateKey, itemId)
-            }
-            onSelectDate={handleSelectDate}
-            onChangeMonth={setMonthIndex}
-          />
-        )}
-
         {activeTab === 'expenses' && (
           <LedgerView
-            mode="expense"
             year={year}
             monthIndex={monthIndex}
             entries={entries}
-            onQuickAdd={(dateKey, amount, note) =>
-              handleQuickAddMoney('expenses', dateKey, amount, note)
-            }
-            onDeleteItem={(dateKey, itemId) =>
-              handleDeleteMoneyItem('expenses', dateKey, itemId)
-            }
+            onQuickAdd={handleAddDailyExpense}
+            onDeleteItem={handleDeleteDailyExpense}
             onSelectDate={handleSelectDate}
             onChangeMonth={setMonthIndex}
           />

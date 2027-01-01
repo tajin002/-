@@ -1,4 +1,4 @@
-export type ViewTab = 'calendar' | 'prayers' | 'deposits' | 'expenses' | 'tours';
+export type ViewTab = 'calendar' | 'prayers' | 'expenses' | 'tours';
 
 export type CalendarViewMode = 'grid' | 'list';
 

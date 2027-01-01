@@ -218,7 +218,7 @@ export function PrayerView({
 
       {/* Customizable Waqt Schedule Panel */}
       {showTimesEditor && (
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 animate-modal-in">
+        <section className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] animate-modal-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900">ওয়াক্তের সময়সূচি সেট করুন</h2>
@@ -273,7 +273,7 @@ export function PrayerView({
       )}
 
       {/* Today Quick Check Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+      <section className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">
@@ -377,19 +377,19 @@ export function PrayerView({
       </section>
 
       {/* Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="p-4 sm:p-5 border-r border-slate-200 lg:border-r-0">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs font-medium text-slate-500">মোট আদায়</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-teal-700">
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-teal-700">
             {totalCompleted}
           </p>
           <p className="mt-1 text-xs text-slate-500">{MONTHS_BN[monthIndex]} মাসে আদায়কৃত ওয়াক্ত</p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs font-medium text-slate-500">মোট কাজা নামাজ</p>
           <p
-            className={`mt-1.5 text-2xl font-mono tabular-nums font-semibold ${
+            className={`mt-2 text-2xl font-mono tabular-nums font-semibold ${
               totalQaza > 0 ? 'text-rose-700' : 'text-slate-900'
             }`}
           >
@@ -400,17 +400,17 @@ export function PrayerView({
           </p>
         </div>
 
-        <div className="p-4 sm:p-5 border-r border-slate-200 lg:border-r-0">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs font-medium text-slate-500">পূর্ণ দিন (৫/৫)</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-900">
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-slate-900">
             {fullDays} দিন
           </p>
           <p className="mt-1 text-xs text-slate-500">পাঁচ ওয়াক্তই আদায় হয়েছে</p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs font-medium text-slate-500">আদায়ের হার</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-700">
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-slate-700">
             {completionPct}%
           </p>
           <p className="mt-1 text-xs text-slate-500">অতিবাহিত {totalElapsed} ওয়াক্তের মধ্যে</p>
@@ -426,7 +426,7 @@ export function PrayerView({
           return (
             <div
               key={prayer.key}
-              className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-2"
+              className="bg-white border border-slate-200/90 rounded-2xl p-3.5 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-900">{prayer.label}</span>
@@ -452,7 +452,7 @@ export function PrayerView({
       </section>
 
       {/* Full Month Day-by-Day Prayer Check Table */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
             {MONTHS_BN[monthIndex]} {year} — প্রতিদিনের নামাজের তালিকা

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Compass, Download, Plus, Search, Trash2 } from 'lucide-react';
+import { Compass, Download, MapPin, Plus, Search, Trash2, TrendingUp } from 'lucide-react';
 import type { DailyEntry, EntriesMap, LedgerScope, MoneyItem, TourStatus } from '../types';
 import {
   MONTHS_BN,
@@ -157,16 +157,16 @@ export function TourView({
         <div>
           <p className="text-sm text-slate-500 mb-1">
             {scope === 'month'
-              ? `${MONTHS_BN[monthIndex]} ${year}`
+              ? `${MONTHS_BN[monthIndex]} ${year} · দৈনন্দিন খরচ থেকে আলাদা হিসাব`
               : scope === 'year'
-              ? `${year} সালের ভ্রমণ ও খরচ`
-              : 'সর্বমোট ভ্রমণ রেকর্ড'}
+              ? `${year} সালের ভ্রমণ ও খরচ · দৈনন্দিন খরচ থেকে আলাদা`
+              : 'সর্বমোট ভ্রমণ রেকর্ড · দৈনন্দিন খরচ থেকে আলাদা'}
           </p>
           <h1 className="text-3xl font-bold tracking-tight text-slate-900">ট্যুর ও ট্যুর খরচ</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg h-10">
+          <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-xl h-10">
             {(
               [
                 { id: 'month', label: 'এই মাস' },
@@ -178,7 +178,7 @@ export function TourView({
                 key={opt.id}
                 type="button"
                 onClick={() => setScope(opt.id)}
-                className={`px-3 h-full text-xs sm:text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
+                className={`px-3 h-full text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
                   scope === opt.id
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -193,7 +193,7 @@ export function TourView({
             type="button"
             onClick={handleExportCsv}
             disabled={allExpenses.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 h-10 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 h-10 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV ডাউনলোড</span>
@@ -202,35 +202,48 @@ export function TourView({
       </section>
 
       {/* Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="p-4 sm:p-5 border-r border-slate-200 lg:border-r-0">
-          <p className="text-xs font-medium text-slate-500">মোট ট্যুর খরচ</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-sky-700">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-500">মোট ট্যুর খরচ</p>
+            <Compass className="w-4 h-4 text-sky-600 shrink-0" />
+          </div>
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-sky-700">
             {formatCurrency(totalTourSpend)}
           </p>
+          <p className="mt-1 text-xs text-slate-500">দৈনন্দিন খরচে যুক্ত হয়নি</p>
         </div>
-        <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">মোট ট্রিপ</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-900">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-500">মোট ট্রিপ</p>
+            <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+          </div>
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-slate-900">
             {trips.length}
           </p>
+          <p className="mt-1 text-xs text-slate-500">নথিভুক্ত ভ্রমণ সংখ্যা</p>
         </div>
-        <div className="p-4 sm:p-5 border-r border-slate-200 lg:border-r-0">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs font-medium text-slate-500">গন্তব্য / দিন</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-900">
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-slate-900">
             {uniqueDestinations} / {tourDays.length}
           </p>
+          <p className="mt-1 text-xs text-slate-500">ভ্রমণের মোট জায়গা ও দিন</p>
         </div>
-        <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">গড় দৈনিক ট্যুর খরচ</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-700">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-500">গড় দৈনিক ট্যুর খরচ</p>
+            <TrendingUp className="w-4 h-4 text-slate-400 shrink-0" />
+          </div>
+          <p className="mt-2 text-2xl font-mono tabular-nums font-semibold text-slate-700">
             {formatCurrency(avgPerDay)}
           </p>
+          <p className="mt-1 text-xs text-slate-500">ভ্রমণের প্রতিদিনের গড়</p>
         </div>
       </section>
 
       {/* Quick Add Tour Day Form */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+      <section className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <h2 className="text-sm font-semibold text-slate-900 mb-3">নতুন ট্যুর দিন যোগ করুন</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <input
@@ -293,7 +306,7 @@ export function TourView({
 
       {/* Grouped Trip Timeline Cards */}
       {trips.length === 0 ? (
-        <section className="bg-white border border-slate-200 rounded-xl px-6 py-12 text-center">
+        <section className="bg-white border border-slate-200/90 rounded-2xl px-6 py-12 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <Compass className="w-8 h-8 text-slate-300 mx-auto mb-2.5" />
           <p className="text-sm font-medium text-slate-700">
             এই সময়ে কোনো ট্যুর এখনো নথিভুক্ত করা হয়নি।
@@ -307,7 +320,7 @@ export function TourView({
           {trips.map((trip) => (
             <article
               key={trip.id}
-              className="bg-white border border-slate-200 rounded-xl overflow-hidden"
+              className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
               {/* Trip Header */}
               <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
@@ -386,7 +399,7 @@ export function TourView({
       )}
 
       {/* Itemized Tour Expense Table */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900">
             ট্যুরের বিস্তারিত খরচ ({allExpenses.length})

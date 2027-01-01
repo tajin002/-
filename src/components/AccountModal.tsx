@@ -102,7 +102,7 @@ export function AccountModal({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-xl animate-modal-in overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="relative z-10 w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl animate-modal-in overflow-hidden max-h-[92vh] flex flex-col">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-lg font-bold text-slate-900">অ্যাকাউন্ট ও ক্লাউড সিঙ্ক</h2>
@@ -183,7 +183,7 @@ export function AccountModal({
                   <span>অন্য মোবাইলেও ডেটা নিরাপদ রাখুন</span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Google অ্যাকাউন্ট দিয়ে লগইন করলে আপনার বর্তমান ফোনের সব নোট, নামাজ, জমা, খরচ ও ট্যুরের হিসাব অটোমেটিক ক্লাউডে সেভ হয়ে যাবে। নতুন ফোনে একই Google অ্যাকাউন্টে লগইন করলেই সব ডেটা চলে আসবে।
+                  Google অ্যাকাউন্ট দিয়ে লগইন করলে আপনার বর্তমান ফোনের সব নোট, নামাজ, দৈনন্দিন খরচ ও ট্যুরের হিসাব অটোমেটিক ক্লাউডে সেভ হয়ে যাবে। নতুন ফোনে একই Google অ্যাকাউন্টে লগইন করলেই সব ডেটা চলে আসবে।
                 </p>
               </div>
 

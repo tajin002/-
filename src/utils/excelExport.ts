@@ -38,11 +38,9 @@ function getScopedEntries(
   year: number,
   monthIndex: number
 ): DailyEntry[] {
-  const monthPrefix = `${year}-${pad2(monthIndex + 1)}-`;
   const yearPrefix = `${year}-`;
 
   if (scope === 'month') {
-    // Include EVERY day of the selected month so the Excel sheet reads like a complete monthly diary
     const totalDays = getDaysInMonth(year, monthIndex);
     const list: DailyEntry[] = [];
     for (let day = 1; day <= totalDays; day++) {
@@ -77,9 +75,7 @@ function autoFitColumns(rows: (string | number)[][]): { wch: number }[] {
     let maxLen = 10;
     for (const row of rows) {
       const val = String(row[c] ?? '');
-      // Bengali characters visually take slightly more room
-      const len = val.length;
-      if (len > maxLen) maxLen = len;
+      if (val.length > maxLen) maxLen = val.length;
     }
     widths.push({ wch: Math.min(54, Math.max(11, Math.round(maxLen * 1.15) + 2)) });
   }
@@ -99,7 +95,7 @@ export function exportFullExcelWorkbook(
   const now = new Date();
   const wb = XLSX.utils.book_new();
 
-  // Sheet 1: Complete Daily Details (every single column in one master sheet!)
+  // Sheet 1: Complete Daily Details (Daily Expense and Tour Expense kept strictly separate!)
   const masterHeaders = [
     'তারিখ (ISO)',
     'তারিখ',
@@ -114,8 +110,6 @@ export function exportFullExcelWorkbook(
     'এশা',
     'মোট আদায়',
     'মোট কাজা',
-    'জমার বিবরণ',
-    'মোট জমা (৳)',
     'দৈনন্দিন খরচের বিবরণ',
     'মোট দৈনন্দিন খরচ (৳)',
     'ট্যুর?',
@@ -124,11 +118,8 @@ export function exportFullExcelWorkbook(
     'ট্যুরের নোট',
     'ট্যুর খরচের বিবরণ',
     'মোট ট্যুর খরচ (৳)',
-    'সর্বমোট খরচ (৳)',
-    'নিট ব্যালেন্স (৳)',
   ];
 
-  let sumDeposit = 0;
   let sumDailyExp = 0;
   let sumTourExp = 0;
   let sumPrayers = 0;
@@ -137,16 +128,12 @@ export function exportFullExcelWorkbook(
   let sumTasksTotal = 0;
 
   const masterBody = list.map((entry) => {
-    const dep = sumMoneyItems(entry.deposits);
     const exp = sumMoneyItems(entry.expenses);
     const tourExp = entry.tour.enabled ? sumMoneyItems(entry.tour.expenses) : 0;
-    const totalExp = exp + tourExp;
-    const net = dep - totalExp;
     const pCount = countPrayers(entry.prayers);
     const tDone = entry.tasks.filter((t) => t.done).length;
     const tTotal = entry.tasks.length;
 
-    sumDeposit += dep;
     sumDailyExp += exp;
     sumTourExp += tourExp;
     sumPrayers += pCount;
@@ -179,8 +166,6 @@ export function exportFullExcelWorkbook(
       getPrayerStatusLabel(statuses.isha),
       `${pCount}/5`,
       dayQaza,
-      formatMoneyItemsSummary(entry.deposits),
-      dep,
       formatMoneyItemsSummary(entry.expenses),
       exp,
       entry.tour.enabled ? 'হ্যাঁ' : 'না',
@@ -189,14 +174,12 @@ export function exportFullExcelWorkbook(
       entry.tour.enabled ? entry.tour.note : '',
       entry.tour.enabled ? formatMoneyItemsSummary(entry.tour.expenses) : '',
       tourExp,
-      totalExp,
-      net,
     ];
   });
 
   const masterSummary: (string | number)[] = [
     '',
-    'সর্বমোট',
+    'মাসিক ফলাফল / মোট',
     `${list.length} দিন`,
     '',
     '',
@@ -209,8 +192,6 @@ export function exportFullExcelWorkbook(
     `${sumPrayers}/${list.length * 5}`,
     sumQaza,
     '',
-    sumDeposit,
-    '',
     sumDailyExp,
     '',
     '',
@@ -218,8 +199,6 @@ export function exportFullExcelWorkbook(
     '',
     '',
     sumTourExp,
-    sumDailyExp + sumTourExp,
-    sumDeposit - sumDailyExp - sumTourExp,
   ];
 
   const masterRows = [masterHeaders, ...masterBody, masterSummary];
@@ -296,27 +275,8 @@ export function exportFullExcelWorkbook(
   wsPrayers['!cols'] = autoFitColumns(prayerRows);
   XLSX.utils.book_append_sheet(wb, wsPrayers, 'নামাজের হিসাব');
 
-  // Sheet 3: Deposits Itemized
-  const depositHeaders = ['তারিখ (ISO)', 'তারিখ', 'বার', 'জমার বিবরণ / উৎস', 'পরিমাণ (৳)'];
-  const depositBody: (string | number)[][] = [];
-  for (const entry of list) {
-    for (const item of entry.deposits) {
-      depositBody.push([
-        entry.date,
-        formatFullDateBn(entry.date),
-        getWeekdayName(entry.date),
-        item.note || 'জমা',
-        item.amount,
-      ]);
-    }
-  }
-  const depositRows = [depositHeaders, ...depositBody, ['', 'মোট জমা', '', '', sumDeposit]];
-  const wsDeposits = XLSX.utils.aoa_to_sheet(depositRows);
-  wsDeposits['!cols'] = autoFitColumns(depositRows);
-  XLSX.utils.book_append_sheet(wb, wsDeposits, 'দৈনন্দিন জমা');
-
-  // Sheet 4: Daily Expenses Itemized
-  const expenseHeaders = ['তারিখ (ISO)', 'তারিখ', 'বার', 'খরচের বিবরণ / নোট', 'পরিমাণ (৳)'];
+  // Sheet 3: Daily Expenses (Separate from tour expenses)
+  const expenseHeaders = ['তারিখ (ISO)', 'তারিখ', 'বার', 'খরচের বিবরণ / নোট', 'দৈনন্দিন খরচ (৳)'];
   const expenseBody: (string | number)[][] = [];
   for (const entry of list) {
     for (const item of entry.expenses) {
@@ -334,7 +294,7 @@ export function exportFullExcelWorkbook(
   wsExpenses['!cols'] = autoFitColumns(expenseRows);
   XLSX.utils.book_append_sheet(wb, wsExpenses, 'দৈনন্দিন খরচ');
 
-  // Sheet 5: Tours & Tour Expenses Itemized
+  // Sheet 4: Tour Expenses (Strictly separate from daily expenses)
   const tourHeaders = [
     'তারিখ (ISO)',
     'তারিখ',

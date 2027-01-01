@@ -159,7 +159,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
         { id: createId(), text: 'রুমের বিদ্যুৎ বিল পরিশোধ', done: false },
       ],
       prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
-      deposits: [{ id: createId(), amount: 25000, note: 'মাসিক বেতন / জমা' }],
+      deposits: [],
       expenses: [
         { id: createId(), amount: 180, note: 'সকালের নাস্তা ও চা' },
         { id: createId(), amount: 1450, note: 'মাসিক বাজার' },
@@ -220,7 +220,7 @@ export function buildSampleEntries(year: number, monthIndex: number): EntriesMap
         { id: createId(), text: 'ওয়াইফাই বিল পরিশোধ', done: true },
       ],
       prayers: { ...createEmptyPrayers(), fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
-      deposits: [{ id: createId(), amount: 4500, note: 'ফ্রিল্যান্স কাজ থেকে জমা' }],
+      deposits: [],
       expenses: [
         { id: createId(), amount: 1000, note: 'বাসার ওয়াইফাই বিল' },
         { id: createId(), amount: 320, note: 'অফিস যাতায়াত ও দুপুরের খাবার' },

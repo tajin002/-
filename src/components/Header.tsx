@@ -11,7 +11,6 @@ interface HeaderProps {
 const NAV_ITEMS: { id: ViewTab; label: string }[] = [
   { id: 'calendar', label: 'মাসিক পঞ্জিকা' },
   { id: 'prayers', label: 'নামাজ' },
-  { id: 'deposits', label: 'দৈনন্দিন জমা' },
   { id: 'expenses', label: 'দৈনন্দিন খরচ' },
   { id: 'tours', label: 'ট্যুর ও খরচ' },
 ];
@@ -27,7 +26,7 @@ export function Header({
   const displayLabel = userName ? userName.split(' ')[0] : 'অ্যাকাউন্ট';
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 no-print">
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 no-print">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
         {/* Zone 1: Single text element brand wordmark */}
         <button

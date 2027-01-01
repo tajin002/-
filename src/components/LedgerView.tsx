@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Download, Plus, Search, Trash2 } from 'lucide-react';
+import { CalendarDays, Download, Plus, Receipt, Search, Trash2, Wallet } from 'lucide-react';
 import type { EntriesMap, LedgerScope, MoneyItem } from '../types';
 import {
   MONTHS_BN,
@@ -16,7 +16,6 @@ import {
 } from '../utils/calendar';
 
 interface LedgerViewProps {
-  mode: 'deposit' | 'expense';
   year: number;
   monthIndex: number;
   entries: EntriesMap;
@@ -31,7 +30,6 @@ interface FlatRow extends MoneyItem {
 }
 
 export function LedgerView({
-  mode,
   year,
   monthIndex,
   entries,
@@ -40,7 +38,6 @@ export function LedgerView({
   onSelectDate,
   onChangeMonth,
 }: LedgerViewProps) {
-  const isDeposit = mode === 'deposit';
   const [scope, setScope] = useState<LedgerScope>('month');
   const [search, setSearch] = useState('');
   const [newDate, setNewDate] = useState(() => {
@@ -50,13 +47,6 @@ export function LedgerView({
   });
   const [newAmount, setNewAmount] = useState('');
   const [newNote, setNewNote] = useState('');
-
-  const accentText = isDeposit ? 'text-emerald-700' : 'text-amber-700';
-  const accentBg = isDeposit
-    ? 'bg-emerald-700 hover:bg-emerald-800'
-    : 'bg-amber-600 hover:bg-amber-700';
-  const barBg = isDeposit ? 'bg-emerald-600' : 'bg-amber-500';
-  const focusBorder = isDeposit ? 'focus:border-emerald-600' : 'focus:border-amber-600';
 
   const rows: FlatRow[] = useMemo(() => {
     const monthPrefix = `${year}-${pad2(monthIndex + 1)}-`;
@@ -68,8 +58,7 @@ export function LedgerView({
       if (scope === 'month' && !dateKey.startsWith(monthPrefix)) continue;
       if (scope === 'year' && !dateKey.startsWith(yearPrefix)) continue;
 
-      const list = isDeposit ? entry.deposits : entry.expenses;
-      for (const item of list) {
+      for (const item of entry.expenses) {
         if (q) {
           const dateBn = formatFullDateBn(dateKey).toLowerCase();
           const matchNote = item.note.toLowerCase().includes(q);
@@ -82,24 +71,33 @@ export function LedgerView({
 
     collected.sort((a, b) => b.dateKey.localeCompare(a.dateKey));
     return collected;
-  }, [entries, isDeposit, monthIndex, scope, search, year]);
+  }, [entries, monthIndex, scope, search, year]);
 
   const totalAmount = rows.reduce((sum, r) => sum + r.amount, 0);
   const uniqueDays = new Set(rows.map((r) => r.dateKey)).size;
-  const averageAmount = rows.length > 0 ? totalAmount / rows.length : 0;
+  const averagePerDay = uniqueDays > 0 ? totalAmount / uniqueDays : 0;
 
-  // Monthly breakdown for the selected year
+  // Separate month-end tour total strictly for quiet comparison context (never summed!)
+  const monthTourTotal = useMemo(() => {
+    const monthPrefix = `${year}-${pad2(monthIndex + 1)}-`;
+    let sum = 0;
+    for (const [dateKey, entry] of Object.entries(entries)) {
+      if (!dateKey.startsWith(monthPrefix) || !entry.tour.enabled) continue;
+      sum += entry.tour.expenses.reduce((s, i) => s + i.amount, 0);
+    }
+    return sum;
+  }, [entries, monthIndex, year]);
+
   const monthlyTotals = useMemo(() => {
     const arr = Array.from({ length: 12 }, () => 0);
     const yearPrefix = `${year}-`;
     for (const [dateKey, entry] of Object.entries(entries)) {
       if (!dateKey.startsWith(yearPrefix)) continue;
       const { monthIndex: mIdx } = parseDateKey(dateKey);
-      const list = isDeposit ? entry.deposits : entry.expenses;
-      arr[mIdx] += list.reduce((sum, item) => sum + item.amount, 0);
+      arr[mIdx] += entry.expenses.reduce((sum, item) => sum + item.amount, 0);
     }
     return arr;
-  }, [entries, isDeposit, year]);
+  }, [entries, year]);
 
   const maxMonthly = Math.max(...monthlyTotals, 1);
 
@@ -113,23 +111,18 @@ export function LedgerView({
   };
 
   const handleExportCsv = () => {
-    const headers = ['তারিখ', 'বার', 'বিবরণ / নোট', isDeposit ? 'জমা (BDT)' : 'খরচ (BDT)'];
+    const headers = ['তারিখ', 'বার', 'বিবরণ / নোট', 'দৈনন্দিন খরচ (BDT)'];
     const csvRows = rows.map((r) => [
       r.dateKey,
       getWeekdayName(r.dateKey),
-      r.note || (isDeposit ? 'জমা' : 'দৈনন্দিন খরচ'),
+      r.note || 'দৈনন্দিন খরচ',
       r.amount,
     ]);
-    downloadCsv(
-      `dinlipi-${isDeposit ? 'deposits' : 'expenses'}-${scope}-${year}.csv`,
-      headers,
-      csvRows
-    );
+    downloadCsv(`dinlipi-daily-expenses-${scope}-${year}.csv`, headers, csvRows);
   };
 
   return (
     <div className="space-y-6">
-      {/* Header row */}
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500 mb-1">
@@ -138,15 +131,14 @@ export function LedgerView({
               : scope === 'year'
               ? `${year} সালের হিসাব`
               : 'সর্বমোট সংরক্ষিত হিসাব'}
+            <span aria-hidden="true" className="mx-1.5">·</span>
+            <span>ট্যুরের খরচ থেকে সম্পূর্ণ আলাদা</span>
           </p>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            {isDeposit ? 'দৈনন্দিন জমা' : 'দৈনন্দিন খরচ'}
-          </h1>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">দৈনন্দিন খরচ</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Scope Segmented Filter */}
-          <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg h-10">
+          <div className="inline-flex items-center p-1 bg-slate-200/75 rounded-xl h-10">
             {(
               [
                 { id: 'month', label: 'এই মাস' },
@@ -158,7 +150,7 @@ export function LedgerView({
                 key={opt.id}
                 type="button"
                 onClick={() => setScope(opt.id)}
-                className={`px-3 h-full text-xs sm:text-sm font-medium rounded-md whitespace-nowrap transition-colors ${
+                className={`px-3 h-full text-xs sm:text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
                   scope === opt.id
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -173,7 +165,7 @@ export function LedgerView({
             type="button"
             onClick={handleExportCsv}
             disabled={rows.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 h-10 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 h-10 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV ডাউনলোড</span>
@@ -182,50 +174,65 @@ export function LedgerView({
       </section>
 
       {/* Summary Strip */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="p-4 sm:p-5 border-r border-slate-200 lg:border-r-0">
-          <p className="text-xs font-medium text-slate-500">
-            {isDeposit ? 'মোট জমা' : 'মোট খরচ'}
-          </p>
-          <p className={`mt-1.5 text-2xl font-mono tabular-nums font-semibold ${accentText}`}>
-            {formatCurrency(totalAmount)}
-          </p>
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-slate-500">মোট দৈনন্দিন খরচ</p>
+            <p className="mt-1.5 text-2xl font-mono tabular-nums font-bold text-amber-700">
+              {formatCurrency(totalAmount)}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <Wallet className="w-5 h-5" />
+          </div>
         </div>
 
-        <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">মোট এন্ট্রি</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-900">
-            {rows.length}
-          </p>
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-slate-500">মোট খরচের খাত</p>
+            <p className="mt-1.5 text-2xl font-mono tabular-nums font-bold text-slate-900">
+              {rows.length}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <Receipt className="w-5 h-5" />
+          </div>
         </div>
 
-        <div className="p-4 sm:p-5 border-r border-slate-200 lg:border-r-0">
-          <p className="text-xs font-medium text-slate-500">মোট দিন</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-900">
-            {uniqueDays}
-          </p>
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-slate-500">দৈনিক গড় খরচ</p>
+            <p className="mt-1.5 text-2xl font-mono tabular-nums font-bold text-slate-900">
+              {formatCurrency(averagePerDay)}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">{uniqueDays} সক্রিয় দিনের গড়</p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <CalendarDays className="w-5 h-5" />
+          </div>
         </div>
 
-        <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">গড় প্রতি এন্ট্রি</p>
-          <p className="mt-1.5 text-2xl font-mono tabular-nums font-semibold text-slate-700">
-            {formatCurrency(averageAmount)}
+        <div className="bg-sky-50/50 border border-sky-200/80 rounded-2xl p-5 flex flex-col justify-between">
+          <p className="text-xs font-medium text-sky-900">
+            {MONTHS_BN[monthIndex]} মাসের ট্যুর খরচ (আলাদা)
           </p>
+          <p className="mt-1.5 text-2xl font-mono tabular-nums font-bold text-sky-700">
+            {formatCurrency(monthTourTotal)}
+          </p>
+          <p className="mt-1 text-[11px] text-sky-800/80">দৈনন্দিন খরচে যুক্ত হয়নি</p>
         </div>
       </section>
 
       {/* Quick Add Inline Bar */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
-        <h2 className="text-sm font-semibold text-slate-900 mb-3">
-          {isDeposit ? 'নতুন জমা যোগ করুন' : 'নতুন খরচ যোগ করুন'}
-        </h2>
+      <section className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <h2 className="text-sm font-semibold text-slate-900 mb-3">নতুন দৈনন্দিন খরচ যোগ করুন</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <input
             type="date"
             value={newDate}
             onChange={(e) => setNewDate(e.target.value)}
             aria-label="তারিখ"
-            className={`sm:col-span-3 h-10 rounded-lg border border-slate-200 px-3 text-sm font-mono text-slate-900 focus:outline-none ${focusBorder}`}
+            className="sm:col-span-3 h-10 rounded-xl border border-slate-200 px-3 text-sm font-mono text-slate-900 focus:border-amber-600 focus:outline-none"
           />
           <input
             type="number"
@@ -235,21 +242,19 @@ export function LedgerView({
             value={newAmount}
             onChange={(e) => setNewAmount(e.target.value)}
             placeholder="পরিমাণ (৳)"
-            className={`sm:col-span-2 h-10 rounded-lg border border-slate-200 px-3 text-sm font-mono tabular-nums text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none ${focusBorder}`}
+            className="sm:col-span-2 h-10 rounded-xl border border-slate-200 px-3 text-sm font-mono tabular-nums text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:border-amber-600 focus:outline-none"
           />
           <input
             type="text"
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
-            placeholder={
-              isDeposit ? 'কোথা থেকে টাকা জমা হয়েছে...' : 'কিসে খরচ করেছেন লিখে রাখুন...'
-            }
-            className={`sm:col-span-5 h-10 rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none ${focusBorder}`}
+            placeholder="কিসে খরচ করেছেন লিখে রাখুন..."
+            className="sm:col-span-5 h-10 rounded-xl border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 focus:outline-none"
           />
           <button
             type="submit"
             disabled={!newAmount || parseFloat(newAmount) <= 0}
-            className={`sm:col-span-2 h-10 inline-flex items-center justify-center gap-1.5 px-4 text-sm font-medium text-white rounded-lg disabled:bg-slate-200 disabled:text-slate-400 transition-colors whitespace-nowrap ${accentBg}`}
+            className="sm:col-span-2 h-10 inline-flex items-center justify-center gap-1.5 px-4 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>যোগ করুন</span>
@@ -258,10 +263,10 @@ export function LedgerView({
       </section>
 
       {/* Yearly 12-Month Breakdown */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+      <section className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-semibold text-slate-900">
-            {year} সালের মাসওয়ারি {isDeposit ? 'জমা' : 'খরচ'}
+            {year} সালের মাসওয়ারি দৈনন্দিন খরচ
           </h2>
           <span className="text-xs font-mono tabular-nums text-slate-500">
             মোট: {formatCurrency(monthlyTotals.reduce((a, b) => a + b, 0))}
@@ -285,11 +290,11 @@ export function LedgerView({
                 <span className="text-[10px] font-mono tabular-nums text-slate-500 h-3.5 leading-none">
                   {val > 0 ? formatNumberCompact(val) : ''}
                 </span>
-                <div className="w-full max-w-[28px] flex-1 bg-slate-100 rounded-t-md flex items-end overflow-hidden">
+                <div className="w-full max-w-[30px] flex-1 bg-slate-100 rounded-t-lg flex items-end overflow-hidden">
                   <div
-                    className={`w-full rounded-t-md transition-opacity ${
+                    className={`w-full rounded-t-lg transition-opacity ${
                       val > 0
-                        ? `${barBg} ${active ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'}`
+                        ? `bg-amber-500 ${active ? 'opacity-100' : 'opacity-65 group-hover:opacity-100'}`
                         : 'bg-slate-200/70'
                     }`}
                     style={{ height: `${pct}%` }}
@@ -309,10 +314,10 @@ export function LedgerView({
       </section>
 
       {/* Search + Tabular Ledger */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-slate-900">
-            বিস্তারিত তালিকা ({rows.length})
+            বিস্তারিত খরচের তালিকা ({rows.length})
           </h2>
           <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -321,7 +326,7 @@ export function LedgerView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="বিবরণ বা তারিখ দিয়ে খুঁজুন..."
-              className="w-full h-9 pl-9 pr-3 text-sm rounded-lg border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+              className="w-full h-9 pl-9 pr-3 text-sm rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
             />
           </div>
         </div>
@@ -330,8 +335,8 @@ export function LedgerView({
           <div className="px-6 py-12 text-center">
             <p className="text-sm font-medium text-slate-700">
               {search.trim()
-                ? 'খোঁজার সাথে মিলে এমন কোনো হিসাব পাওয়া যায়নি।'
-                : `এই সময়ে কোনো ${isDeposit ? 'জমা' : 'খরচ'} এখনো যোগ করা হয়নি।`}
+                ? 'খোঁজার সাথে মিলে এমন কোনো খরচ পাওয়া যায়নি।'
+                : 'এই সময়ে কোনো দৈনন্দিন খরচ এখনো যোগ করা হয়নি।'}
             </p>
             <p className="text-xs text-slate-500 mt-1">
               উপরের ফর্ম ব্যবহার করে অথবা মাসিক পঞ্জিকা থেকে যেকোনো তারিখে ক্লিক করে যোগ করুন।
@@ -341,12 +346,10 @@ export function LedgerView({
           <div className="overflow-x-auto thin-scroll">
             <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600">
                   <th className="py-3 px-4 text-left whitespace-nowrap">তারিখ</th>
                   <th className="py-3 px-4 text-left">বিবরণ / নোট</th>
-                  <th className="py-3 px-4 text-right whitespace-nowrap">
-                    {isDeposit ? 'জমার পরিমাণ' : 'খরচের পরিমাণ'}
-                  </th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">খরচের পরিমাণ</th>
                   <th className="py-3 px-4 text-right whitespace-nowrap w-16">মুছুন</th>
                 </tr>
               </thead>
@@ -368,11 +371,9 @@ export function LedgerView({
                       </button>
                     </td>
                     <td className="py-3 px-4 text-slate-700">
-                      {row.note || (isDeposit ? 'জমা' : 'দৈনন্দিন খরচ')}
+                      {row.note || 'দৈনন্দিন খরচ'}
                     </td>
-                    <td
-                      className={`py-3 px-4 text-right font-mono tabular-nums font-semibold whitespace-nowrap ${accentText}`}
-                    >
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold whitespace-nowrap text-amber-700">
                       {formatCurrency(row.amount)}
                     </td>
                     <td className="py-3 px-4 text-right">
